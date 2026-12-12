@@ -2,13 +2,17 @@
 <html lang="ko">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2a44">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
+
 <meta name="robots" content="noindex, nofollow">
 <title>오사카 1/2~1/5</title>
-<link rel="icon" href="https://fonts.gstatic.com/s/e/notoemoji/latest/1f5fe/512.png">
-<link rel="apple-touch-icon" href="https://fonts.gstatic.com/s/e/notoemoji/latest/1f5fe/512.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오사카">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -400,6 +404,7 @@ function renderInfo(){
   var h='<div class="dayhead"><div class="dt">여행 정보</div><h2>항공, 숙소, 교통, 주의할 것</h2><p>카드를 누르면 고칠 수 있어요.</p></div>';
   (S.doc.info||[]).forEach(function(c){ h+='<div class="sec info" onclick="editInfo(\''+c.id+'\')"><h3>'+esc(c.title)+'<small>수정</small></h3><div class="body">'+esc(c.body)+'</div></div>'; });
   h+='<button class="add" onclick="editInfo(null)">+ 정보 카드 추가</button>';
+  h+='<div style="height:10px"></div>'+installCard();
   h+='<div class="sec" style="margin-top:12px"><h3>전체 지도</h3><div id="map" class="map" style="height:300px"></div></div>'+foot();
   $('main').innerHTML=h;
   var pts=[home()]; var k=0;
@@ -835,7 +840,25 @@ function editInfo(id){
 
 window.addEventListener('scroll', function(){ if(S._raf) return; S._raf=requestAnimationFrame(function(){ S._raf=0; syncActive(); }); }, {passive:true});
 window.addEventListener('resize', setHd);
-if (!K) { $('main').innerHTML='<div class="load">링크가 올바르지 않아요. 받은 링크로 다시 열어 주세요.</div>'; } else load();
+if (!K) { $('main').innerHTML='<div class="load" style="padding:40px 8px">처음 받은 링크(#k=... 가 붙은 주소)로 한 번 열어 주세요.<br><br>홈 화면 앱으로 열었는데 이 화면이 보이면, 받은 링크를 아래에 붙여 넣어 주세요.<div class="srow2" style="margin-top:14px"><input id="kin" placeholder="받은 링크 붙여넣기" style="font:inherit;font-size:16px;border:1px solid #dee2e6;border-radius:12px;padding:10px 12px"><button onclick="setKeyFrom($(\'kin\').value)">열기</button></div></div>'; } else load();
+function setKeyFrom(v){ var m=String(v||'').match(/k=([a-z0-9]+)/) || String(v||'').match(/^\s*([a-z0-9]{8,})\s*$/); if(!m){ toast('링크에서 키를 못 찾았어요'); return; } K=m[1]; try{ localStorage.setItem('osk_key',K); }catch(e){} load(); }
+/* ---------- 홈 화면 앱 ---------- */
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch(e){} }
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.__bip=e; if (S.tab==='info') render(); });
+window.addEventListener('appinstalled', function(){ window.__bip=null; toast('홈 화면에 추가했어요'); });
+function isStandalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true; }
+function installCard(){
+  if (isStandalone()) return '';
+  var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua), inapp=/KAKAOTALK|Telegram|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  var h='<div class="sec"><h3>홈 화면에 앱처럼 추가</h3><div class="body" style="white-space:pre-line;font-size:13.5px;color:#3d434b">';
+  if (inapp) h+='지금은 카톡이나 텔레그램 안의 브라우저예요. 오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 누른 뒤 아래 방법으로 추가해 주세요.\n\n';
+  if (window.__bip) h+='</div><button class="btn pri" style="margin-top:8px" onclick="doInstall()">홈 화면에 설치</button><div class="body" style="font-size:12.5px;color:#8a9099;margin-top:8px">';
+  if (ios) h+='아이폰: 사파리 아래 공유 버튼 > "홈 화면에 추가".';
+  else h+='안드로이드: 크롬 오른쪽 위 ⋮ > "홈 화면에 추가" 또는 "앱 설치".';
+  h+='\n한 번 이 링크로 열어 둔 브라우저에서 추가하면, 홈 화면 앱도 같은 일정을 열어요.</div></div>';
+  return h;
+}
+function doInstall(){ var e=window.__bip; if(!e) return; e.prompt(); e.userChoice.then(function(){ window.__bip=null; render(); }); }
 setInterval(function(){ if(!document.hidden && !S.modal && !S.busy) load(true); }, 45000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden && !S.modal) load(true); });
 </script>

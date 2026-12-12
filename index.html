@@ -1,11 +1,21 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
-<title>오사카 1/2~1/5</title></head>
+<title>오사카 1/2~1/5</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오사카">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"></head>
 <body style="margin:0;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#8a9099">
 <div style="padding:60px 0;text-align:center">불러오는 중...</div>
 <script>
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.__bip=e; });
 (function(){
+  try { var m=location.hash.match(/k=([a-z0-9]+)/); if (m) localStorage.setItem('osk_key', m[1]); } catch(e){}
   var u='app.html?v='+Date.now();
   fetch(u,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(t){ document.open(); document.write(t); document.close(); })
   .catch(function(){ location.replace(u + location.hash); });
