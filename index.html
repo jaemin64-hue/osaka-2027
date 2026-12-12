@@ -199,7 +199,7 @@ function api(fn){
 }
 
 function fetchPlaces(objs, cb){
-  var need = objs.filter(function(o){ var k=pkey(o); return k && !PLACES[k] && !PLWAIT[k]; }).map(function(o){ return {k:pkey(o), q:o.q||'', pid:o.pid||'', lat:o.pid?null:(o.lat||null), lng:o.pid?null:(o.lng||null)}; });
+  var need = objs.filter(function(o){ var k=pkey(o); return k && (!PLACES[k] || PLACES[k].part) && !PLWAIT[k]; }).map(function(o){ return {k:pkey(o), q:o.q||'', pid:o.pid||'', lat:o.pid?null:(o.lat||null), lng:o.pid?null:(o.lng||null)}; });
   var seen={}; need = need.filter(function(o){ if(seen[o.k]) return false; seen[o.k]=1; return true; });
   if (!need.length) { if(cb) cb(); return; }
   need.forEach(function(o){ PLWAIT[o.k]=1; });
@@ -432,7 +432,7 @@ function openDetail(col, id){
   var o=findIn(col,id); if(!o) return;
   S.modal=true; S.detail={col:col,id:id};
   var w=document.createElement('div'); w.id='mdlWrap'; w.innerHTML=detailHtml(col,o); document.body.appendChild(w);
-  if (pkey(o) && !PLACES[pkey(o)]) fetchPlaces([o], function(){ if (S.detail && S.detail.id===id && $('mdlWrap')) $('mdlWrap').innerHTML=detailHtml(col,o); });
+  if (pkey(o) && (!PLACES[pkey(o)] || PLACES[pkey(o)].part)) fetchPlaces([o], function(){ if (S.detail && S.detail.id===id && $('mdlWrap')) $('mdlWrap').innerHTML=detailHtml(col,o); });
 }
 function detailHtml(col, o){
   var id=o.id, p=placeOf(o), title=o.title||o.name||'', day=null, wd=null;
