@@ -193,6 +193,11 @@ li.it.now .card{border-color:#e64980;box-shadow:0 0 0 3px #ffdeeb}
 .daychips button.on{background:var(--ink);color:#fff}
 .dbtns .delb{flex:0 0 auto;color:#e03131;background:#fff5f5;padding:12px 14px}
 .sheet label.ck{display:flex;align-items:center;gap:8px;font-size:14px;color:#343a40;font-weight:500;margin:8px 0 0}
+.store{padding:10px 0;border-top:1px solid var(--line)}
+.store:first-of-type{border-top:0}
+.store .nm{font-weight:700;font-size:15px}
+.store .wh b{color:#495057;font-weight:700;margin-right:4px}
+.sacts .mini{font-size:12px;font-weight:700;color:#1c7ed6;text-decoration:none}
 .lnk{font-size:13px;font-weight:700;color:#1c7ed6;margin-top:2px}
 .sacts{display:flex;gap:12px;margin-top:6px}
 .sacts button{font-size:12px;font-weight:700;color:#868e96}
@@ -411,7 +416,7 @@ function renderDay(n){
 function shopLinks(s){ var ids=s.links||[], out=[]; ids.forEach(function(id){ var it=findIn('items',id); if(it) out.push(it); }); return out.sort(function(a,b){ return (a.day-b.day)||((a.o||0)-(b.o||0)); }); }
 function shortTitle(t){ return String(t||'').replace(/^[^:]{1,8}:\s*/,'').replace(/\s*\(.*$/,''); }
 function itemLabel(it){ var d=(S.doc.days||[]).filter(function(x){return x.d===Number(it.day);})[0]; return (d?d.label:it.day+'일차')+(it.time?' '+it.time:'')+' '+shortTitle(it.title); }
-function shopsFor(id){ return (S.doc.shop||[]).filter(function(s){ return (s.links||[]).indexOf(id)>=0; }); }
+function shopsFor(id){ return (S.doc.shop||[]).filter(function(s){ return s.kind!=='store' && (s.links||[]).indexOf(id)>=0; }); }
 function shopRow(s){
   var ln=shopLinks(s), h='<div class="chk'+(s.done?' done':'')+'"><button class="box" onclick="toggleShop(\''+s.id+'\')">'+(s.done?'✓':'')+'</button><div class="bd"><div class="nm" onclick="openDetail(\'shop\',\''+s.id+'\')">'+esc(s.name)+(s._pend?'<span class="pend">대기 중</span>':'')+'</div>';
   if (ln.length) h+=ln.map(function(it){ return '<div class="lnk" onclick="focusItem(\''+it.id+'\')">→ '+esc(itemLabel(it))+'</div>'; }).join('');
@@ -421,13 +426,24 @@ function shopRow(s){
   h+='<div class="sacts"><button onclick="linkShop(\''+s.id+'\')">일정에 연결</button><button onclick="shopToNew(\''+s.id+'\')">일정으로 추가</button><button onclick="editShop(\''+s.id+'\')">수정</button></div>';
   return h+'</div></div>';
 }
-function whiskyNote(){
-  var ws=(S.doc.shop||[]).filter(function(s){ return /위스키/.test(s.grp||''); });
-  var plan=ws.length, got=ws.filter(function(s){return s.done;}).length, lim=4;
-  return '<div class="whisky">한국 입국 면세 한도: 술은 1인 2병(2L, 400달러 이하), 둘이 약 4병.<br>계획 <b class="'+(plan>lim?'over':'')+'">'+plan+'병'+(plan>lim?' (한도 '+(plan-lim)+'병 초과)':'')+'</b>, 지금 체크 <b class="'+(got>lim?'over':'')+'">'+got+'병</b>'+(got>lim?' (초과)':'')+'. 넘는 병은 세금을 내야 해요.</div>';
+function storeRow(s){
+  var ln=shopLinks(s), h='<div class="store"><div class="nm" onclick="openDetail(\'shop\',\''+s.id+'\')">'+esc(s.name)+'</div>';
+  if (ln.length) h+=ln.map(function(it){ return '<div class="lnk" onclick="focusItem(\''+it.id+'\')">→ '+esc(itemLabel(it))+'</div>'; }).join('');
+  if (s.where) h+='<div class="wh"><b>위치</b> '+esc(s.where)+'</div>';
+  if (s.hours) h+='<div class="wh"><b>영업</b> '+esc(s.hours)+'</div>';
+  if (s.off) h+='<div class="wh"><b>휴무</b> '+esc(s.off)+'</div>';
+  if (s.price) h+='<div class="wh"><b>가격 예시</b> '+esc(s.price)+'</div>';
+  if (s.memo) h+='<div class="wh">'+esc(s.memo)+'</div>';
+  h+='<div class="sacts">'+((s.lat||s.q)?'<a class="mini" href="'+placeUrl(s)+'" target="_blank" rel="noopener">지도</a>':'')+(s.lat?'<a class="mini" href="'+dirUrl(null,s)+'" target="_blank" rel="noopener">길찾기</a>':'')+'<button onclick="linkShop(\''+s.id+'\')">일정에 연결</button><button onclick="editStore(\''+s.id+'\')">수정</button></div>';
+  return h+'</div>';
 }
+function editStore(id){
+  var s=findIn('shop',id); if(!s) return;
+  openSheet('술 가게 수정', [{k:'name',l:'가게 이름',v:s.name||''},{k:'where',l:'위치',v:s.where||''},{k:'hours',l:'영업시간',v:s.hours||''},{k:'off',l:'휴무',v:s.off||''},{k:'price',l:'가격 예시',v:s.price||''},{k:'memo',l:'메모',type:'textarea',v:s.memo||''}], function(v){ send([{t:'upd',col:'shop',id:id,f:v}],'고쳤어요'); }, function(){ closeSheet(); send([{t:'del',col:'shop',id:id}]).then(function(){ showUndo('지웠어요',[{t:'add',col:'shop',obj:s}]); }); });
+}
+function isStore(s){ return s.kind==='store'; }
 function renderShop(){
-  var list = S.doc.shop||[], groups=[], by={};
+  var all = S.doc.shop||[], list = all.filter(function(s){ return !isStore(s); }), stores = all.filter(isStore), groups=[], by={};
   var free = list.filter(function(s){ return !shopLinks(s).length; });
   list.forEach(function(s){ if(!shopLinks(s).length) return; if(!by[s.grp]){by[s.grp]=[];groups.push(s.grp);} by[s.grp].push(s); });
   var done = list.filter(function(s){return s.done;}).length;
@@ -436,10 +452,14 @@ function renderShop(){
   groups.forEach(function(g){
     var arr=by[g], dn=arr.filter(function(s){return s.done;}).length;
     h += '<div class="sec"><h3>'+esc(g)+'<small>'+dn+'/'+arr.length+'</small></h3>';
-    if (/위스키/.test(g)) h += whiskyNote();
     arr.forEach(function(s){ h+=shopRow(s); });
     h += '</div>';
   });
+  if (stores.length){
+    h += '<div class="sec"><h3>술 가게<small>'+stores.length+'곳</small></h3><div class="hint" style="margin:0 0 6px">참고: 한국 입국 면세 한도는 1인 2L, 400달러</div>';
+    stores.forEach(function(s){ h+=storeRow(s); });
+    h += '</div>';
+  }
   h += '<button class="add" onclick="editShop(null)">+ 살 것 추가</button>'+foot();
   $('main').innerHTML=h;
 }
