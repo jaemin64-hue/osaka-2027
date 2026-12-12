@@ -433,20 +433,31 @@ function openSheet(title, fields, onSave, onDel, extra){
     if (f.type==='textarea') h+='<textarea id="f_'+f.k+'">'+esc(f.v)+'</textarea>';
     else if (f.type==='select') h+='<select id="f_'+f.k+'">'+f.opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(f.v)?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';
     else h+='<input id="f_'+f.k+'" value="'+esc(f.v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+'>';
-    if (f.geo) h+='<div class="r2" style="margin-top:6px"><button class="btn" type="button" onclick="doGeo()">이 이름으로 위치 찾기</button></div><div class="geo" id="geoMsg">'+(f.geoMsg||'')+'</div>';
+    if (f.geo) h+='<div class="r2" style="margin-top:6px"><button class="btn" type="button" onclick="doGeo()">구글맵에서 미리 확인</button></div><div class="geo" id="geoMsg">'+(f.geoMsg||'')+'</div>';
   });
   h+=(extra||'')+'<div class="btns">'+(onDel?'<button class="del" id="bDel">삭제</button>':'')+'<button onclick="closeSheet()">취소</button><button class="save" id="bSave">저장</button></div></div></div>';
   var w=document.createElement('div'); w.id='mdlWrap'; w.innerHTML=h; document.body.appendChild(w);
-  $('bSave').onclick=function(){ var v={}; fields.forEach(function(f){ v[f.k]=$('f_'+f.k).value; }); closeSheet(); onSave(v); };
+  var q0 = (fields.filter(function(f){return f.k==='q';})[0]||{}).v || '';
+  $('bSave').onclick=function(){ var v={}; fields.forEach(function(f){ v[f.k]=$('f_'+f.k).value; });
+    var nq = (v.q||'').trim();
+    if (nq && nq!==q0 && !(GEO && GEO.q===nq)){ $('bSave').textContent='구글맵에서 위치 찾는 중...'; findPlace(nq, function(p){ closeSheet(); onSave(v); if(!p) toast('구글맵에서 못 찾아 위치는 그대로예요'); }); return; }
+    closeSheet(); onSave(v); };
   if (onDel) $('bDel').onclick=function(){ if(confirm('삭제할까요?')){ closeSheet(); onDel(); } };
 }
 function closeSheet(){ var w=$('mdlWrap'); if(w) w.remove(); S.modal=false; S.detail=null; }
 var GEO=null;
+function findPlace(q, cb){
+  fetch(API,{method:'POST',body:JSON.stringify({k:K,api:'places',list:[{q:q}]})}).then(function(r){return r.json();}).then(function(j){
+    var p = j && j.places && j.places[q];
+    if (p && p.lat){ PLACES[q]=p; try{ localStorage.setItem('osk_pl', JSON.stringify(PLACES)); }catch(e){} GEO={lat:p.lat,lng:p.lng,q:q}; cb(p); return; }
+    api('geocode',K,q+' 大阪').then(function(r){ if(r){ GEO={lat:r.lat,lng:r.lng,q:q}; cb({name:q,addr:r.addr}); } else cb(null); }).catch(function(){ cb(null); });
+  }).catch(function(){ cb(null); });
+}
 function doGeo(){
-  var q=$('f_q').value || $('f_title') && $('f_title').value || $('f_name') && $('f_name').value;
-  if(!q){ toast('구글맵 검색어를 넣어 주세요'); return; }
-  $('geoMsg').textContent='찾는 중...';
-  api('geocode',K,q+' 大阪').then(function(r){ if(!r){ $('geoMsg').textContent='못 찾았어요. 일본어 이름이나 주소로 해 보세요.'; return; } GEO=r; $('geoMsg').textContent='찾음: '+r.addr; }).catch(function(e){ $('geoMsg').textContent='실패: '+(e&&e.message); });
+  var q=$('f_q').value.trim();
+  if(!q){ toast('구글맵 장소를 넣어 주세요'); return; }
+  $('geoMsg').textContent='구글맵에서 찾는 중...';
+  findPlace(q, function(p){ $('geoMsg').innerHTML = p ? '찾음: <b>'+esc(p.name)+'</b>'+(p.rating?' ★'+p.rating:'')+'<br>'+esc(p.addr||'') : '못 찾았어요. 일본어 가게 이름이나 지점명을 넣어 보세요.'; });
 }
 function geoPatch(o, q){
   if (GEO){ o.lat=GEO.lat; o.lng=GEO.lng; }
@@ -458,7 +469,7 @@ function editItem(id, day){
   var tagOpts = Object.keys(TAGS).map(function(t){return [t,t];});
   var dayOpts = (S.doc.days||[]).map(function(d){return [d.d,d.d+'일차 '+d.label];});
   GEO=null;
-  var f=[{k:'time',l:'시간 (예: 14:00)',v:it.time||''},{k:'title',l:'할 일, 장소',v:it.title||''},{k:'tag',l:'종류',type:'select',opts:tagOpts,v:it.tag||'쇼핑'},{k:'memo',l:'메모',type:'textarea',v:it.memo||''},{k:'q',l:'구글맵 검색어 (가게 이름, 일본어면 더 정확)',v:it.q||'',geo:true,geoMsg:it.lat?'위치 있음 ('+(+it.lat).toFixed(4)+', '+(+it.lng).toFixed(4)+')':'위치 없음: 찾기를 누르면 지도에 핀이 생겨요'},{k:'day',l:'며칠째',type:'select',opts:dayOpts,v:it.day||day}];
+  var f=[{k:'time',l:'시간 (예: 14:00)',v:it.time||''},{k:'title',l:'할 일, 장소',v:it.title||''},{k:'tag',l:'종류',type:'select',opts:tagOpts,v:it.tag||'쇼핑'},{k:'memo',l:'메모',type:'textarea',v:it.memo||''},{k:'q',l:'구글맵 장소 (가게 이름, 지점명까지 쓰면 정확해요)',v:it.q||'',geo:true,geoMsg:it.lat?'위치 있음 ('+(+it.lat).toFixed(4)+', '+(+it.lng).toFixed(4)+')':'위치 없음: 저장하면 구글맵에서 찾아 핀을 꽂아요'},{k:'day',l:'며칠째',type:'select',opts:dayOpts,v:it.day||day}];
   var extra = id ? '<div class="r2" style="margin-top:12px"><button class="btn" type="button" onclick="moveItem(\''+id+'\',-1)">▲ 위로</button><button class="btn" type="button" onclick="moveItem(\''+id+'\',1)">▼ 아래로</button></div>' : '';
   openSheet(id?'일정 수정':'일정 추가', f, function(v){
     var o={time:v.time,title:v.title,tag:v.tag,memo:v.memo,q:v.q,day:Number(v.day)};
@@ -482,7 +493,7 @@ function editShop(id){
   var s = id ? (S.doc.shop||[]).filter(function(x){return x.id===id;})[0] : {};
   var groups=[]; (S.doc.shop||[]).forEach(function(x){ if(groups.indexOf(x.grp)<0) groups.push(x.grp); });
   GEO=null;
-  openSheet(id?'살 것 수정':'살 것 추가', [{k:'name',l:'물건',v:s.name||''},{k:'grp',l:'묶음',type:'select',opts:groups.map(function(g){return [g,g];}),v:s.grp||groups[0]},{k:'where',l:'어디서',v:s.where||''},{k:'memo',l:'메모 (사이즈, 색, 가격 등)',type:'textarea',v:s.memo||''},{k:'q',l:'구글맵 검색어',v:s.q||'',geo:true}], function(v){
+  openSheet(id?'살 것 수정':'살 것 추가', [{k:'name',l:'물건',v:s.name||''},{k:'grp',l:'묶음',type:'select',opts:groups.map(function(g){return [g,g];}),v:s.grp||groups[0]},{k:'where',l:'어디서',v:s.where||''},{k:'memo',l:'메모 (사이즈, 색, 가격 등)',type:'textarea',v:s.memo||''},{k:'q',l:'구글맵 장소 (가게 이름, 지점명까지)',v:s.q||'',geo:true}], function(v){
     var o={name:v.name,grp:v.grp,where:v.where,memo:v.memo,q:v.q}; geoPatch(o);
     if(id) send([{t:'upd',col:'shop',id:id,f:o}],'저장했어요'); else { o.done=false; send([{t:'add',col:'shop',obj:o}],'추가했어요'); }
   }, id?function(){ send([{t:'del',col:'shop',id:id}],'삭제했어요'); }:null);
@@ -490,7 +501,7 @@ function editShop(id){
 function editFood(id){
   var f = id ? (S.doc.food||[]).filter(function(x){return x.id===id;})[0] : {};
   GEO=null;
-  openSheet(id?'맛집 수정':'맛집 추가', [{k:'name',l:'가게',v:f.name||''},{k:'area',l:'지역 (우메다, 난바 등)',v:f.area||'우메다'},{k:'kind',l:'종류',v:f.kind||''},{k:'hours',l:'영업시간',v:f.hours||''},{k:'memo',l:'메모',type:'textarea',v:f.memo||''},{k:'q',l:'구글맵 검색어',v:f.q||'',geo:true}], function(v){
+  openSheet(id?'맛집 수정':'맛집 추가', [{k:'name',l:'가게',v:f.name||''},{k:'area',l:'지역 (우메다, 난바 등)',v:f.area||'우메다'},{k:'kind',l:'종류',v:f.kind||''},{k:'hours',l:'영업시간',v:f.hours||''},{k:'memo',l:'메모',type:'textarea',v:f.memo||''},{k:'q',l:'구글맵 장소 (가게 이름, 지점명까지)',v:f.q||'',geo:true}], function(v){
     var o={name:v.name,area:v.area,kind:v.kind,hours:v.hours,memo:v.memo,q:v.q}; geoPatch(o);
     if(id) send([{t:'upd',col:'food',id:id,f:o}],'저장했어요'); else send([{t:'add',col:'food',obj:o}],'추가했어요');
   }, id?function(){ send([{t:'del',col:'food',id:id}],'삭제했어요'); }:null);
