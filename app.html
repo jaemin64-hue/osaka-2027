@@ -173,6 +173,14 @@ main{padding:14px 14px 90px;max-width:720px;margin:0 auto}
 .daychips button{padding:6px 11px;border-radius:999px;background:#f1f3f5;font-size:13px;font-weight:700;color:#5c636e}
 .daychips button.on{background:var(--ink);color:#fff}
 .dbtns .delb{flex:0 0 auto;color:#e03131;background:#fff5f5;padding:12px 14px}
+.sheet label.ck{display:flex;align-items:center;gap:8px;font-size:14px;color:#343a40;font-weight:500;margin:8px 0 0}
+.lnk{font-size:13px;font-weight:700;color:#1c7ed6;margin-top:2px}
+.sacts{display:flex;gap:12px;margin-top:6px}
+.sacts button{font-size:12px;font-weight:700;color:#868e96}
+.buy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.buy span{font-size:11.5px;font-weight:700;color:#d6336c}
+.buy button{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff0f6;color:#a61e4d}
+.buy button.on{background:#e6fcf5;color:#087f5b;text-decoration:line-through}
 .hint{font-size:12px;color:#adb5bd;text-align:center;margin:-4px 0 10px}
 </style>
 </head>
@@ -330,7 +338,7 @@ function renderDay(n){
     var c = TAGS[it.tag]||'#868e96';
     var lab = onMap(it) ? (++k) : '';
     h += '<li class="it" data-id="'+it.id+'"><div class="num" style="background:'+c+'">'+lab+'</div><div class="card"'+(onMap(it)?' data-pid="'+it.id+'"':'')+(pkey(it)?' data-q="'+esc(pkey(it))+'"':'')+' onclick="cardTap(event,\'items\',\''+it.id+'\')">'+thumb(it)+'<div class="h">'+(it.time?'<span class="time">'+esc(it.time)+'</span>':'')+(it.tag?'<span class="tag" style="color:'+c+'">'+esc(it.tag)+'</span>':'')+'</div>';
-    h += '<div class="ttl">'+esc(it.title)+'</div>'+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'');
+    h += '<div class="ttl">'+esc(it.title)+'</div>'+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'')+buyChips(it);
     h += '<div class="acts">';
     if (it.lat || it.q) h += '<a href="'+placeUrl(it)+'" target="_blank" rel="noopener">지도</a>';
     if (it.lat && prev) h += '<a href="'+dirUrl(prev,it)+'" target="_blank" rel="noopener">길찾기</a>';
@@ -347,17 +355,30 @@ function renderDay(n){
 }
 
 /* ---------- 쇼핑 ---------- */
+function shopLinks(s){ var ids=s.links||[], out=[]; ids.forEach(function(id){ var it=findIn('items',id); if(it) out.push(it); }); return out.sort(function(a,b){ return (a.day-b.day)||((a.o||0)-(b.o||0)); }); }
+function shortTitle(t){ return String(t||'').replace(/^[^:]{1,8}:\s*/,'').replace(/\s*\(.*$/,''); }
+function itemLabel(it){ var d=(S.doc.days||[]).filter(function(x){return x.d===Number(it.day);})[0]; return (d?d.label:it.day+'일차')+(it.time?' '+it.time:'')+' '+shortTitle(it.title); }
+function shopsFor(id){ return (S.doc.shop||[]).filter(function(s){ return (s.links||[]).indexOf(id)>=0; }); }
+function shopRow(s){
+  var ln=shopLinks(s), h='<div class="chk'+(s.done?' done':'')+'"><button class="box" onclick="toggleShop(\''+s.id+'\')">'+(s.done?'✓':'')+'</button><div class="bd"><div class="nm" onclick="openDetail(\'shop\',\''+s.id+'\')">'+esc(s.name)+'</div>';
+  if (ln.length) h+=ln.map(function(it){ return '<div class="lnk" onclick="focusItem(\''+it.id+'\')">→ '+esc(itemLabel(it))+'</div>'; }).join('');
+  if (s.where) h+='<div class="wh">'+esc(s.where)+'</div>';
+  if (s.memo) h+='<div class="wh">'+esc(s.memo)+'</div>';
+  if (s.done&&s.by) h+='<div class="wh">체크: '+esc(s.by)+'</div>';
+  h+='<div class="sacts"><button onclick="linkShop(\''+s.id+'\')">일정에 연결</button><button onclick="shopToNew(\''+s.id+'\')">일정으로 추가</button><button onclick="editShop(\''+s.id+'\')">수정</button></div>';
+  return h+'</div></div>';
+}
 function renderShop(){
   var list = S.doc.shop||[], groups=[], by={};
-  list.forEach(function(s){ if(!by[s.grp]){by[s.grp]=[];groups.push(s.grp);} by[s.grp].push(s); });
+  var free = list.filter(function(s){ return !shopLinks(s).length; });
+  list.forEach(function(s){ if(!shopLinks(s).length) return; if(!by[s.grp]){by[s.grp]=[];groups.push(s.grp);} by[s.grp].push(s); });
   var done = list.filter(function(s){return s.done;}).length;
-  var h = '<div class="dayhead"><div class="dt">쇼핑 체크리스트</div><h2>'+done+' / '+list.length+' 완료</h2><p>동그라미를 누르면 체크, 이름을 누르면 매장 사진과 위치가 보여요.</p></div><div class="bar"><i style="width:'+(list.length?Math.round(done*100/list.length):0)+'%"></i></div>';
+  var h = '<div class="dayhead"><div class="dt">쇼핑 체크리스트</div><h2>'+done+' / '+list.length+' 완료</h2><p>동그라미는 체크, → 줄을 누르면 그 일정으로 가요. 일정을 옮기거나 지우면 여기도 같이 바뀌어요.</p></div><div class="bar"><i style="width:'+(list.length?Math.round(done*100/list.length):0)+'%"></i></div>';
+  if (free.length){ h += '<div class="sec" style="border-color:#ffd8a8;background:#fff9f2"><h3>일정 없음<small>'+free.length+'개</small></h3><div class="wh" style="margin-bottom:4px">어느 일정에도 안 붙은 것이에요. 일정에 연결하거나 새 일정으로 추가하세요.</div>'; free.forEach(function(s){ h+=shopRow(s); }); h+='</div>'; }
   groups.forEach(function(g){
     var arr=by[g], dn=arr.filter(function(s){return s.done;}).length;
     h += '<div class="sec"><h3>'+esc(g)+'<small>'+dn+'/'+arr.length+'</small></h3>';
-    arr.forEach(function(s){
-      h += '<div class="chk'+(s.done?' done':'')+'"><button class="box" onclick="toggleShop(\''+s.id+'\')">'+(s.done?'✓':'')+'</button><div class="bd" onclick="openDetail(\'shop\',\''+s.id+'\')"><div class="nm">'+esc(s.name)+'</div>'+(s.where?'<div class="wh">'+esc(s.where)+'</div>':'')+(s.memo?'<div class="wh">'+esc(s.memo)+'</div>':'')+(s.done&&s.by?'<div class="wh">체크: '+esc(s.by)+'</div>':'')+'</div>'+((s.lat||s.q)?'<a class="mini" href="'+placeUrl(s)+'" target="_blank" rel="noopener">지도</a>':'')+'</div>';
-    });
+    arr.forEach(function(s){ h+=shopRow(s); });
     h += '</div>';
   });
   h += '<button class="add" onclick="editShop(null)">+ 살 것 추가</button>'+foot();
@@ -365,8 +386,32 @@ function renderShop(){
 }
 function toggleShop(id){
   var s=(S.doc.shop||[]).filter(function(x){return x.id===id;})[0]; if(!s) return;
-  s.done=!s.done; renderShop();
+  s.done=!s.done; render();
   send([{t:'upd',col:'shop',id:id,f:{done:s.done}}], s.done?'체크했어요':'체크 풀었어요');
+}
+function linkShop(sid){
+  var s=findIn('shop',sid); if(!s) return;
+  var cur=(s.links||[]).slice();
+  var h='<div class="modal" id="mdl" onclick="if(event.target.id===\'mdl\')closeSheet()"><div class="sheet"><h4>'+esc(s.name)+': 일정에 연결</h4><div class="wh">살 수 있는 일정을 모두 고르세요.</div>';
+  (S.doc.days||[]).forEach(function(d){
+    h+='<label style="margin-top:14px">'+d.d+'일차 '+esc(d.label)+'</label>';
+    dayItems(d.d).forEach(function(it){ h+='<label class="ck" style="margin-top:6px"><input type="checkbox" class="lk" value="'+it.id+'"'+(cur.indexOf(it.id)>=0?' checked':'')+'> '+esc((it.time?it.time+' ':'')+shortTitle(it.title))+'</label>'; });
+  });
+  h+='<div class="btns"><button onclick="closeSheet()">취소</button><button class="save" id="lkSave">저장</button></div></div></div>';
+  S.modal=true; var w=document.createElement('div'); w.id='mdlWrap'; w.innerHTML=h; document.body.appendChild(w);
+  $('lkSave').onclick=function(){ var ids=[].slice.call(document.querySelectorAll('.lk')).filter(function(c){return c.checked;}).map(function(c){return c.value;}); closeSheet(); send([{t:'upd',col:'shop',id:sid,f:{links:ids}}]).then(function(){ showUndo('연결했어요', [{t:'upd',col:'shop',id:sid,f:{links:cur}}]); }); };
+}
+function shopToNew(sid){
+  var s=findIn('shop',sid); if(!s) return;
+  editItem(null, curDay());
+  ES.linkShop=sid;
+  var guess = String(s.where||'').split(/[,(]/)[0].replace(/\d+층.*$/,'').trim() || s.name;
+  $('e_t').value=guess; $('e_tag').value='쇼핑';
+  setTimeout(function(){ if ($('e_go')) $('e_go').click(); }, 50);
+}
+function buyChips(it){
+  var ss=shopsFor(it.id); if(!ss.length) return '';
+  return '<div class="buy"><span>여기서 살 것</span>'+ss.map(function(s){ return '<button class="'+(s.done?'on':'')+'" onclick="toggleShop(\''+s.id+'\')">'+(s.done?'✓ ':'○ ')+esc(s.name.replace(/\s*\(.*$/,''))+'</button>'; }).join('')+'</div>';
 }
 
 /* ---------- 맛집 ---------- */
@@ -685,14 +730,14 @@ function esSave(){
   var day=Number($('e_day').value), time=$('e_time').value;
   var o={title:title, time:time, day:day, tag:$('e_tag').value, memo:$('e_memo').value};
   if (!ES.id || ES.changed){ var p=ES.place; o.q=p?p.q:''; o.pid=p?p.pid:''; o.lat=p?p.lat:null; o.lng=p?p.lng:null; }
-  var id=ES.id, it = id ? findIn('items',id) : null, at=ES.at;
+  var id=ES.id, it = id ? findIn('items',id) : null, at=ES.at, lshop=ES.linkShop;
   if (it){ if (it.time!==time || Number(it.day)!==day) o.o = orderFor(day, time, id); }
   else o.o = (at && at.time===time && day===curDay()) ? at.o : orderFor(day, time, null);
   closeSheet();
   if (id){ var prev={}; for (var k in o) prev[k]= it[k]===undefined ? '' : it[k];
     send([{t:'upd',col:'items',id:id,f:o}]).then(function(){ showUndo('저장했어요', [{t:'upd',col:'items',id:id,f:prev}]); focusItem(id); }); }
   else { var before={}; (S.doc.items||[]).forEach(function(x){ before[x.id]=1; });
-    send([{t:'add',col:'items',obj:o}]).then(function(){ var nw=(S.doc.items||[]).filter(function(x){ return !before[x.id]; })[0]; if(nw){ showUndo('추가했어요', [{t:'del',col:'items',id:nw.id}]); focusItem(nw.id); } }); }
+    send([{t:'add',col:'items',obj:o}]).then(function(){ var nw=(S.doc.items||[]).filter(function(x){ return !before[x.id]; })[0]; if(nw){ var und=[{t:'del',col:'items',id:nw.id}]; if (lshop){ var sh=findIn('shop',lshop); var ls=((sh&&sh.links)||[]).concat([nw.id]); und.push({t:'upd',col:'shop',id:lshop,f:{links:(sh&&sh.links)||[]}}); send([{t:'upd',col:'shop',id:lshop,f:{links:ls}}]); } showUndo(lshop?'추가하고 쇼핑 항목에 연결했어요':'추가했어요', und); focusItem(nw.id); } }); }
 }
 function focusItem(id){
   var it=findIn('items',id); if(!it) return;
