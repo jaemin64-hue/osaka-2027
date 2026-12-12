@@ -125,6 +125,19 @@ main{padding:14px 14px 90px;max-width:720px;margin:0 auto}
 .dbtns{display:flex;gap:8px;margin-top:14px}
 .dbtns a,.dbtns button{flex:1;text-align:center;padding:12px 6px;border-radius:12px;background:#f1f3f5;font-weight:700;font-size:14px}
 .dbtns .pri{background:var(--ink);color:#fff}
+.cand{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px;margin-top:8px;background:#fff;width:100%;text-align:left}
+.cand:active{background:#f8f9fa}
+.cand img,.cand .noimg{flex:0 0 68px;width:68px;height:68px;border-radius:10px;object-fit:cover;background:#e9ecef}
+.cand .cb{flex:1;min-width:0;font-size:12.5px;color:var(--sub);line-height:1.45}
+.cand .cb b{display:block;font-size:15px;color:var(--ink)}
+.srow{display:flex;gap:8px}
+.srow input{flex:1}
+.srow button{flex:0 0 auto;padding:0 16px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700}
+.ck{display:flex;align-items:center;gap:8px;font-size:13px;color:#495057;margin-top:10px}
+.ck input{width:18px;height:18px}
+.tinput{font:inherit;font-size:15px;font-weight:700;border:1px solid #dee2e6;border-radius:10px;padding:4px 8px;background:#fff}
+.undo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#191c21;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-size:13.5px;z-index:3100;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.undo button{color:#ffd43b;font-weight:800;padding:2px 4px;white-space:nowrap}
 .hint{font-size:12px;color:#adb5bd;text-align:center;margin:-4px 0 10px}
 </style>
 </head>
@@ -161,19 +174,19 @@ function api(fn){
 }
 
 function fetchPlaces(objs, cb){
-  var need = objs.filter(function(o){ return o && o.q && !PLACES[o.q] && !PLWAIT[o.q]; }).map(function(o){ return {q:o.q, lat:o.lat||null, lng:o.lng||null}; });
-  var seen={}; need = need.filter(function(o){ if(seen[o.q]) return false; seen[o.q]=1; return true; });
+  var need = objs.filter(function(o){ var k=pkey(o); return k && !PLACES[k] && !PLWAIT[k]; }).map(function(o){ return {k:pkey(o), q:o.q||'', pid:o.pid||'', lat:o.pid?null:(o.lat||null), lng:o.pid?null:(o.lng||null)}; });
+  var seen={}; need = need.filter(function(o){ if(seen[o.k]) return false; seen[o.k]=1; return true; });
   if (!need.length) { if(cb) cb(); return; }
-  need.forEach(function(o){ PLWAIT[o.q]=1; });
+  need.forEach(function(o){ PLWAIT[o.k]=1; });
   fetch(API,{method:'POST',body:JSON.stringify({k:K,api:'places',list:need})}).then(function(r){return r.json();}).then(function(j){
-    need.forEach(function(o){ delete PLWAIT[o.q]; });
+    need.forEach(function(o){ delete PLWAIT[o.k]; });
     if (j && j.places){ for (var q in j.places) PLACES[q]=j.places[q]; try{ localStorage.setItem('osk_pl', JSON.stringify(PLACES)); }catch(e){} }
     if (cb) cb(); else refreshThumbs();
-  }).catch(function(){ need.forEach(function(o){ delete PLWAIT[o.q]; }); if(cb) cb(); });
+  }).catch(function(){ need.forEach(function(o){ delete PLWAIT[o.k]; }); if(cb) cb(); });
 }
 function refreshThumbs(){
   var els=document.querySelectorAll('[data-q]');
-  for (var i=0;i<els.length;i++){ var el=els[i]; if (el.querySelector('.th')) continue; var h=thumb({q:el.getAttribute('data-q')}); if(h) el.insertAdjacentHTML('afterbegin', h); }
+  for (var i=0;i<els.length;i++){ var el=els[i]; if (el.querySelector('.th')) continue; var h=thumb({pid:el.getAttribute('data-q')}); if(h) el.insertAdjacentHTML('afterbegin', h); }
 }
 function load(quiet){
   return api('getDoc',K).then(function(d){
@@ -280,13 +293,13 @@ function renderDay(n){
   items.forEach(function(it){
     var c = TAGS[it.tag]||'#868e96';
     var lab = onMap(it) ? (++k) : '';
-    h += '<li class="it"><div class="num" style="background:'+c+'">'+lab+'</div><div class="card"'+(onMap(it)?' data-pid="'+it.id+'"':'')+(it.q?' data-q="'+esc(it.q)+'"':'')+' onclick="cardTap(event,\'items\',\''+it.id+'\')">'+thumb(it)+'<div class="h">'+(it.time?'<span class="time">'+esc(it.time)+'</span>':'')+(it.tag?'<span class="tag" style="color:'+c+'">'+esc(it.tag)+'</span>':'')+'</div>';
+    h += '<li class="it"><div class="num" style="background:'+c+'">'+lab+'</div><div class="card"'+(onMap(it)?' data-pid="'+it.id+'"':'')+(pkey(it)?' data-q="'+esc(pkey(it))+'"':'')+' onclick="cardTap(event,\'items\',\''+it.id+'\')">'+thumb(it)+'<div class="h">'+(it.time?'<span class="time">'+esc(it.time)+'</span>':'')+(it.tag?'<span class="tag" style="color:'+c+'">'+esc(it.tag)+'</span>':'')+'</div>';
     h += '<div class="ttl">'+esc(it.title)+'</div>'+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'');
     h += '<div class="acts">';
     if (it.lat || it.q) h += '<a href="'+placeUrl(it)+'" target="_blank" rel="noopener">지도</a>';
     if (it.lat && prev) h += '<a href="'+dirUrl(prev,it)+'" target="_blank" rel="noopener">길찾기</a>';
     if (it.link) h += '<a href="'+esc(it.link)+'" target="_blank" rel="noopener">링크</a>';
-    h += '<button class="ed" onclick="editItem(\''+it.id+'\')">수정</button></div></div></li>';
+    h += '<button onclick="changePlace(\'items\',\''+it.id+'\')">장소 바꾸기</button><button class="ed" onclick="editItem(\''+it.id+'\')">수정</button></div></div></li>';
     if (it.lat) prev = it;
   });
   h += '</ol><button class="add" onclick="editItem(null,'+n+')">+ 일정 추가</button>';
@@ -329,11 +342,11 @@ function renderFood(){
   h += '<div class="chips">'+areas.map(function(a){return '<button class="'+(S.foodArea===a?'on':'')+'" onclick="S.foodArea=\''+a+'\';renderFood()">'+esc(a)+'</button>';}).join('')+'</div>';
   h += '<div class="mapbox" id="mapbox"><div id="map" class="map"></div></div><div class="hint">카드를 누르면 사진과 영업시간이 보여요</div>';
   list.forEach(function(f,i){
-    h += '<div class="sec fc"'+(f.lat?' data-pid="'+f.id+'"':'')+(f.q?' data-q="'+esc(f.q)+'"':'')+' onclick="cardTap(event,\'food\',\''+f.id+'\')">'+thumb(f)+'<div class="h" style="display:flex;align-items:center;gap:8px"><div class="nm" style="font-size:15.5px;flex:1">'+(i+1)+'. '+esc(f.name)+'</div><button class="heart'+(f.want?' on':'')+'" onclick="toggleWant(\''+f.id+'\')">'+(f.want?'♥ 꼭':'♡')+'</button></div>';
+    h += '<div class="sec fc"'+(f.lat?' data-pid="'+f.id+'"':'')+(pkey(f)?' data-q="'+esc(pkey(f))+'"':'')+' onclick="cardTap(event,\'food\',\''+f.id+'\')">'+thumb(f)+'<div class="h" style="display:flex;align-items:center;gap:8px"><div class="nm" style="font-size:15.5px;flex:1">'+(i+1)+'. '+esc(f.name)+'</div><button class="heart'+(f.want?' on':'')+'" onclick="toggleWant(\''+f.id+'\')">'+(f.want?'♥ 꼭':'♡')+'</button></div>';
     h += '<div class="wh">'+esc(f.area||'')+(f.kind?', '+esc(f.kind):'')+(f.price?', '+esc(f.price):'')+'</div>';
     if (f.hours) h += '<div class="memo">영업: '+esc(f.hours)+'</div>';
     if (f.memo) h += '<div class="memo">'+esc(f.memo)+'</div>';
-    h += '<div class="acts">'+((f.lat||f.q)?'<a href="'+placeUrl(f)+'" target="_blank" rel="noopener">지도</a>':'')+(f.link?'<a href="'+esc(f.link)+'" target="_blank" rel="noopener">후기</a>':'')+'<button onclick="foodToDay(\''+f.id+'\')">일정에 넣기</button><button class="ed" onclick="editFood(\''+f.id+'\')">수정</button></div></div>';
+    h += '<div class="acts">'+((f.lat||f.q)?'<a href="'+placeUrl(f)+'" target="_blank" rel="noopener">지도</a>':'')+(f.link?'<a href="'+esc(f.link)+'" target="_blank" rel="noopener">후기</a>':'')+'<button onclick="foodToDay(\''+f.id+'\')">일정에 넣기</button><button onclick="changePlace(\'food\',\''+f.id+'\')">장소 바꾸기</button><button class="ed" onclick="editFood(\''+f.id+'\')">수정</button></div></div>';
   });
   h += '<button class="add" onclick="editFood(null)">+ 맛집 추가</button>'+foot();
   $('main').innerHTML=h;
@@ -363,7 +376,8 @@ function renderInfo(){
 function foot(){ var d=S.doc||{}, u=''; if(d.updatedAt){ var t=new Date(d.updatedAt); u='마지막 수정 '+(t.getMonth()+1)+'/'+t.getDate()+' '+('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+(d.updatedBy?', '+esc(d.updatedBy):'')+'<br>'; } return '<div class="foot"><div class="who">내 이름 '+['재민','여진'].map(function(n){return '<button class="'+(S.who===n?'on':'')+'" onclick="setWho(\''+n+'\')">'+n+'</button>';}).join('')+'</div>'+u+'재민, 여진 둘만 쓰는 링크예요. <a href="#" onclick="load();toast(\'새로 불러왔어요\');return false" style="text-decoration:underline">새로고침</a></div>'; }
 
 /* ---------- 지도 따라가기, 상세 ---------- */
-function placeOf(o){ return (o && o.q && PLACES[o.q]) || null; }
+function pkey(o){ return o ? (o.pid || o.q || '') : ''; }
+function placeOf(o){ var k=pkey(o); return (k && PLACES[k]) || null; }
 function phSize(u,w){ return String(u).replace(/=s\d+-w\d+$/, '=s4800-w'+w).replace(/=w\d+(-h\d+)?[^/]*$/, '=w'+w); }
 function thumb(o){ var p=placeOf(o); return p && p.photos && p.photos.length ? '<img class="th" loading="lazy" src="'+esc(phSize(p.photos[0].u,180))+'" alt="" onerror="this.remove()">' : ''; }
 function syncActive(){
@@ -391,18 +405,19 @@ function openDetail(col, id){
   var o=findIn(col,id); if(!o) return;
   S.modal=true; S.detail={col:col,id:id};
   var w=document.createElement('div'); w.id='mdlWrap'; w.innerHTML=detailHtml(col,o); document.body.appendChild(w);
-  if (o.q && !PLACES[o.q]) fetchPlaces([o], function(){ if (S.detail && S.detail.id===id && $('mdlWrap')) $('mdlWrap').innerHTML=detailHtml(col,o); });
+  if (pkey(o) && !PLACES[pkey(o)]) fetchPlaces([o], function(){ if (S.detail && S.detail.id===id && $('mdlWrap')) $('mdlWrap').innerHTML=detailHtml(col,o); });
 }
 function detailHtml(col, o){
   var id=o.id, p=placeOf(o), title=o.title||o.name||'', day=null, wd=null;
   if (col==='items'){ day=(S.doc.days||[]).filter(function(d){return d.d===Number(o.day);})[0]; var mm=day&&day.label.match(/\((.)\)/); wd=mm?mm[1]:null; }
   var h='<div class="modal" id="mdl" onclick="if(event.target.id===\'mdl\')closeSheet()"><div class="sheet dsheet">';
   if (p && p.photos && p.photos.length) h+='<div class="ph">'+p.photos.map(function(x){return '<img src="'+esc(x.u)+'" alt="" onerror="this.remove()">';}).join('')+'</div><div class="note" style="padding:4px 16px 0">구글맵 사진'+(p.photos[0].by?', 첫 사진 '+esc(p.photos[0].by):'')+'</div>';
-  else if (o.q && PLWAIT[o.q]) h+='<div class="ph" style="height:120px;align-items:center;justify-content:center;color:#868e96;font-size:13px">구글맵에서 사진 불러오는 중...</div>';
+  else if (pkey(o) && PLWAIT[pkey(o)]) h+='<div class="ph" style="height:120px;align-items:center;justify-content:center;color:#868e96;font-size:13px">구글맵에서 사진 불러오는 중...</div>';
   else h+='<div style="height:8px"></div>';
   h+='<div class="dbody">';
-  var top=[]; if(o.time) top.push(esc(o.time)); if(day) top.push(day.d+'일차, '+esc(day.label)); if(o.tag) top.push(esc(o.tag)); if(o.area) top.push(esc(o.area)); if(o.grp) top.push(esc(o.grp));
-  if (top.length) h+='<div class="pmeta" style="margin:0">'+top.join(', ')+'</div>';
+  var top=[]; if(col!=='items' && o.time) top.push(esc(o.time)); if(day) top.push(day.d+'일차, '+esc(day.label)); if(o.tag) top.push(esc(o.tag)); if(o.area) top.push(esc(o.area)); if(o.grp) top.push(esc(o.grp));
+  if (col==='items') h+='<div class="pmeta" style="margin:0 0 4px;display:flex;align-items:center;gap:8px"><input class="tinput" type="time" value="'+esc(/^\d{1,2}:\d{2}$/.test(o.time||'')?('0'+o.time).slice(-5):'')+'" onchange="quickTime(\''+id+'\',this.value)"><span>'+top.join(', ')+'</span></div>';
+  else if (top.length) h+='<div class="pmeta" style="margin:0">'+top.join(', ')+'</div>';
   h+='<h4>'+esc(title)+'</h4>';
   var meta=[]; if(p&&p.rating) meta.push('<span class="rate">★ '+p.rating+' ('+Number(p.cnt||0).toLocaleString()+')</span>'); if(p&&p.cat) meta.push(esc(p.cat)); if(o.kind) meta.push(esc(o.kind)); if(o.price) meta.push(esc(o.price));
   if (meta.length) h+='<div class="pmeta">'+meta.join(', ')+'</div>';
@@ -419,9 +434,63 @@ function detailHtml(col, o){
   var dest = o.lat ? (o.lat+','+o.lng) : (o.q||'');
   h+='<div class="dbtns">'+(gurl?'<a class="pri" href="'+esc(gurl)+'" target="_blank" rel="noopener">구글맵에서 보기</a>':'')+(dest?'<a href="'+GM+'dir/?api=1&destination='+encodeURIComponent(dest)+'&travelmode=transit" target="_blank" rel="noopener">여기로 길찾기</a>':'')+'</div>';
   var ed = col==='items'?'editItem':col==='shop'?'editShop':'editFood';
-  h+='<div class="dbtns" style="margin-top:8px"><button onclick="closeSheet();'+ed+'(\''+id+'\')">수정</button><button onclick="closeSheet()">닫기</button></div>';
+  h+='<div class="dbtns" style="margin-top:8px">'+(col!=='shop'?'<button onclick="closeSheet();changePlace(\''+col+'\',\''+id+'\')">장소 바꾸기</button>':'')+'<button onclick="closeSheet();'+ed+'(\''+id+'\')">전체 수정</button><button onclick="closeSheet()">닫기</button></div>';
   h+='</div></div></div>';
   return h;
+}
+
+/* ---------- 장소 바꾸기, 시간 바꾸기, 되돌리기 ---------- */
+var CANDS=[];
+function changePlace(col, id){
+  var o=findIn(col,id); if(!o) return;
+  S.modal=true; S.cp={col:col,id:id};
+  var h='<div class="modal" id="mdl" onclick="if(event.target.id===\'mdl\')closeSheet()"><div class="sheet"><h4>장소 바꾸기</h4><div class="wh" style="margin-bottom:10px">지금: '+esc(o.title||o.name||'')+'</div>';
+  h+='<div class="srow"><input id="cpq" placeholder="가게 이름 (예: 코메다 우메다)" enterkeyhint="search" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cpSearch();}"><button onclick="cpSearch()">찾기</button></div>';
+  h+='<label class="ck"><input type="checkbox" id="cpt" checked> 카드 제목도 새 가게 이름으로</label>';
+  h+='<div id="cpr" class="geo" style="margin-top:8px">가게 이름을 넣고 찾기를 누르면 구글맵 후보가 나와요. 누르면 바로 저장돼요.</div>';
+  h+='<div class="btns"><button onclick="closeSheet()">닫기</button></div></div></div>';
+  var w=document.createElement('div'); w.id='mdlWrap'; w.innerHTML=h; document.body.appendChild(w);
+  setTimeout(function(){ var i=$('cpq'); if(i) i.focus(); }, 80);
+}
+function cpSearch(){
+  var q=$('cpq').value.trim(); if(!q){ toast('가게 이름을 넣어 주세요'); return; }
+  var o=findIn(S.cp.col,S.cp.id)||{}, h=S.doc.home||{};
+  $('cpr').innerHTML='구글맵에서 찾는 중...';
+  fetch(API,{method:'POST',body:JSON.stringify({k:K,api:'search',q:q,lat:o.lat||h.lat,lng:o.lng||h.lng})}).then(function(r){return r.json();}).then(function(j){
+    CANDS = (j && j.list && j.list.length!==undefined) ? j.list : [];
+    if (j && j.list && j.list.error) { $('cpr').innerHTML='이번 달 무료 검색 한도를 다 썼어요. 전체 수정에서 직접 고쳐 주세요.'; return; }
+    if (!CANDS.length){ $('cpr').innerHTML='못 찾았어요. 지점명이나 일본어 이름으로 해 보세요.'; return; }
+    $('cpr').innerHTML = CANDS.map(function(c,i){
+      var img = c.photos && c.photos[0] ? '<img src="'+esc(phSize(c.photos[0].u,200))+'" alt="">' : '<div class="noimg"></div>';
+      return '<button class="cand" onclick="cpPick('+i+')">'+img+'<div class="cb"><b>'+esc(c.name)+'</b>'+(c.rating?'<span class="rate">★ '+c.rating+'</span> ('+Number(c.cnt||0).toLocaleString()+')':'')+(c.cat?', '+esc(c.cat):'')+'<br>'+esc(c.addr||'')+'</div></button>';
+    }).join('');
+  }).catch(function(e){ $('cpr').innerHTML='실패: '+esc(e&&e.message); });
+}
+function cpPick(i){
+  var c=CANDS[i]; if(!c) return;
+  var col=S.cp.col, id=S.cp.id, o=findIn(col,id); if(!o) return;
+  var tk = col==='food' ? 'name' : 'title';
+  var prev={q:o.q||'', pid:o.pid||'', lat:o.lat||null, lng:o.lng||null}; prev[tk]=o[tk]||'';
+  var f={q:c.name, pid:c.pid, lat:c.lat, lng:c.lng};
+  if ($('cpt').checked){ var m=String(o[tk]||'').match(/^([^:]{1,8}:\s*)/); f[tk]=(m && col==='items' ? m[1] : '')+c.name; }
+  PLACES[c.pid]=c; try{ localStorage.setItem('osk_pl', JSON.stringify(PLACES)); }catch(e){}
+  closeSheet();
+  send([{t:'upd',col:col,id:id,f:f}]).then(function(){ showUndo("'"+c.name+"'(으)로 바꿨어요", [{t:'upd',col:col,id:id,f:prev}]); setActive(id,true); });
+}
+function quickTime(id, v){
+  var it=findIn('items',id); if(!it||!v) return;
+  var tm=function(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1])*60+(+m[2]):null; };
+  var nv=tm(v), arr=dayItems(Number(it.day)).filter(function(x){return x.id!==id;}), prevO=0, nextO=null, prevT=null;
+  for (var i=0;i<arr.length;i++){ var t=tm(arr[i].time); if (t!=null && t>nv){ nextO=arr[i].o||0; break; } prevO=arr[i].o||0; }
+  var newO = nextO==null ? prevO+10 : (prevO+nextO)/2;
+  var ops=[{t:'upd',col:'items',id:id,f:{time:v,o:newO}}];
+  send(ops,'시간을 '+v+'(으)로 바꿨어요').then(function(){ showUndo('시간을 '+v+'(으)로 바꿨어요', [{t:'upd',col:'items',id:id,f:{time:it.time||'',o:it.o}}]); });
+}
+function showUndo(msg, ops){
+  var old=$('undo'); if(old) old.remove();
+  var d=document.createElement('div'); d.id='undo'; d.className='undo'; d.innerHTML='<span>'+esc(msg)+'</span><button>되돌리기</button>';
+  d.querySelector('button').onclick=function(){ d.remove(); send(ops,'되돌렸어요'); };
+  document.body.appendChild(d); clearTimeout(S._ut); S._ut=setTimeout(function(){ d.remove(); }, 9000);
 }
 
 /* ---------- 편집 시트 ---------- */
@@ -440,7 +509,7 @@ function openSheet(title, fields, onSave, onDel, extra){
   var q0 = (fields.filter(function(f){return f.k==='q';})[0]||{}).v || '';
   $('bSave').onclick=function(){ var v={}; fields.forEach(function(f){ v[f.k]=$('f_'+f.k).value; });
     var nq = (v.q||'').trim();
-    if (nq && nq!==q0 && !(GEO && GEO.q===nq)){ $('bSave').textContent='구글맵에서 위치 찾는 중...'; findPlace(nq, function(p){ closeSheet(); onSave(v); if(!p) toast('구글맵에서 못 찾아 위치는 그대로예요'); }); return; }
+    if (nq && nq!==q0 && !(GEO && GEO.q===nq)){ $('bSave').textContent='구글맵에서 위치 찾는 중...'; findPlace(nq, function(p){ if(!p) GEO={q:nq,fail:true}; closeSheet(); onSave(v); if(!p) toast('구글맵에서 못 찾아 위치는 그대로예요'); }); return; }
     closeSheet(); onSave(v); };
   if (onDel) $('bDel').onclick=function(){ if(confirm('삭제할까요?')){ closeSheet(); onDel(); } };
 }
@@ -449,7 +518,7 @@ var GEO=null;
 function findPlace(q, cb){
   fetch(API,{method:'POST',body:JSON.stringify({k:K,api:'places',list:[{q:q}]})}).then(function(r){return r.json();}).then(function(j){
     var p = j && j.places && j.places[q];
-    if (p && p.lat){ PLACES[q]=p; try{ localStorage.setItem('osk_pl', JSON.stringify(PLACES)); }catch(e){} GEO={lat:p.lat,lng:p.lng,q:q}; cb(p); return; }
+    if (p && p.lat){ PLACES[q]=p; try{ localStorage.setItem('osk_pl', JSON.stringify(PLACES)); }catch(e){} GEO={lat:p.lat,lng:p.lng,q:q,pid:p.pid||''}; cb(p); return; }
     api('geocode',K,q+' 大阪').then(function(r){ if(r){ GEO={lat:r.lat,lng:r.lng,q:q}; cb({name:q,addr:r.addr}); } else cb(null); }).catch(function(){ cb(null); });
   }).catch(function(){ cb(null); });
 }
@@ -460,7 +529,8 @@ function doGeo(){
   findPlace(q, function(p){ $('geoMsg').innerHTML = p ? '찾음: <b>'+esc(p.name)+'</b>'+(p.rating?' ★'+p.rating:'')+'<br>'+esc(p.addr||'') : '못 찾았어요. 일본어 가게 이름이나 지점명을 넣어 보세요.'; });
 }
 function geoPatch(o, q){
-  if (GEO){ o.lat=GEO.lat; o.lng=GEO.lng; }
+  if (GEO && GEO.fail) o.pid='';
+  else if (GEO){ o.lat=GEO.lat; o.lng=GEO.lng; o.pid=GEO.pid||''; }
   GEO=null; return o;
 }
 
