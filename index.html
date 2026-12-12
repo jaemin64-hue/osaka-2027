@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>오사카 1/2~1/5</title>
+<link rel="icon" href="https://fonts.gstatic.com/s/e/notoemoji/latest/1f5fe/512.png">
+<link rel="apple-touch-icon" href="https://fonts.gstatic.com/s/e/notoemoji/latest/1f5fe/512.png">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1f2328;--sub:#6b7280;--line:#e5e7eb;--acc:#d6336c;--acc2:#1971c2;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.top{background:linear-gradient(135deg,#1f2a44,#3b2a5c);color:#fff;padding:18px 16px 14px}
+.top .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.3px}
+.top .meta{opacity:.85;font-size:13px;margin-top:4px}
+.dd{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.who{display:flex;gap:6px;margin-top:10px;font-size:12px;align-items:center;opacity:.95}
+.who button{background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px}
+.who button.on{background:#fff;color:#3b2a5c;font-weight:700}
+.tabs{position:sticky;top:0;z-index:500;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;padding:12px 14px 10px;font-size:14px;color:var(--sub);border-bottom:3px solid transparent;text-align:center;line-height:1.15}
+.tabs button small{display:block;font-size:11px;opacity:.8}
+.tabs button.on{color:var(--ink);font-weight:800;border-bottom-color:var(--acc)}
+main{padding:12px 12px 90px;max-width:720px;margin:0 auto}
+.dayhead{padding:6px 4px 10px}
+.dayhead .dt{font-size:12px;color:var(--acc);font-weight:800}
+.dayhead h2{margin:2px 0 4px;font-size:19px;letter-spacing:-.3px}
+.dayhead p{margin:0;color:var(--sub);font-size:13px;white-space:pre-line}
+.map{height:250px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#e9ecef;z-index:1}
+.maprow{display:flex;gap:8px;margin:8px 0 14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl:before{content:"";position:absolute;left:17px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.it{position:relative;display:flex;gap:10px;margin-bottom:10px}
+.num{flex:0 0 36px;height:36px;border-radius:50%;background:#adb5bd;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;border:3px solid var(--bg)}
+.num.sm{font-size:16px}
+.card{flex:1;background:var(--card);border-radius:var(--r);padding:11px 12px;box-shadow:0 1px 2px rgba(0,0,0,.05);min-width:0}
+.card .h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.time{font-weight:800;font-size:13px;color:var(--ink)}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff}
+.ttl{font-weight:700;font-size:15.5px;margin-top:2px}
+.memo{color:#4b5563;font-size:13.5px;margin-top:4px;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts a,.acts button{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fafafa}
+.acts .ed{margin-left:auto;color:var(--sub)}
+.add{width:100%;border:1.5px dashed #c5cad3;border-radius:var(--r);padding:12px;color:var(--sub);font-weight:700;margin-top:4px;background:#fff}
+.sec{background:#fff;border-radius:var(--r);padding:12px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.sec h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.sec h3 small{color:var(--sub);font-weight:600;font-size:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #f0f1f3}
+.chk:first-of-type{border-top:0}
+.box{flex:0 0 24px;height:24px;border-radius:7px;border:2px solid #c5cad3;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:14px;margin-top:1px}
+.chk.done .box{background:#2f9e44;border-color:#2f9e44}
+.chk.done .nm{text-decoration:line-through;color:#9aa1ab}
+.chk .bd{flex:1;min-width:0}
+.nm{font-weight:700}
+.wh{font-size:12.5px;color:var(--sub);margin-top:1px;white-space:pre-line}
+.mini{font-size:12px;font-weight:600;color:var(--acc2);white-space:nowrap}
+.bar{height:6px;background:#eef0f3;border-radius:9px;overflow:hidden;margin:2px 0 12px}
+.bar i{display:block;height:100%;background:#2f9e44}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fc .h{justify-content:space-between}
+.heart{font-size:13px;font-weight:700;color:#adb5bd}
+.heart.on{color:var(--acc)}
+.info .body{white-space:pre-line;font-size:14px;color:#374151;word-break:keep-all;overflow-wrap:anywhere}
+.foot{color:var(--sub);font-size:12px;text-align:center;margin-top:18px}
+.pin{background:none;border:0}
+.pin b{display:flex;width:26px;height:26px;border-radius:50%;color:#fff;font:800 12px/1 sans-serif;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pin.h b{border-radius:6px;background:#1971c2}
+.modal{position:fixed;inset:0;background:rgba(15,18,25,.45);z-index:2000;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px 16px 26px;max-height:88vh;overflow:auto}
+.sheet h4{margin:0 0 10px;font-size:17px}
+.sheet label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 4px}
+.sheet input,.sheet textarea,.sheet select{width:100%;font:inherit;font-size:16px;border:1px solid #d0d5dd;border-radius:10px;padding:9px 10px;background:#fff}
+.sheet textarea{min-height:90px;resize:vertical}
+.sheet .r2{display:flex;gap:8px}
+.sheet .r2>*{flex:1}
+.sheet .btns{display:flex;gap:8px;margin-top:16px}
+.sheet .btns button{flex:1;padding:12px;border-radius:12px;font-weight:800;background:#f1f3f5}
+.sheet .btns .save{background:var(--ink);color:#fff}
+.sheet .btns .del{flex:0 0 auto;color:#e03131;background:#fff5f5}
+.geo{font-size:12px;color:var(--sub);margin-top:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:3000;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:.95}
+.load{padding:60px 0;text-align:center;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="row"><h1>오사카 쇼핑 여행</h1><span class="dd" id="dd"></span></div>
+  <div class="meta" id="meta">2027.1.2(토) ~ 1.5(화) 3박4일, 우메다</div>
+  <div class="who" id="who"></div>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<main id="main"><div class="load">불러오는 중...</div></main>
+<div class="toast" id="toast"></div>
+<script>
+var API = 'https:\/\/script.google.com/macros/s/AKfycbwI6-k2MkDXT9suqJqInzr_K4xQ0rfr-AwTjj8oW8L8qccLWoMxfkFOisM5xaYrQGUOaQ/exec';
+var K = (function(){ var m = location.hash.match(/k=([a-z0-9]+)/); var k = m ? m[1] : null; try { if (k) localStorage.setItem('osk_key', k); else k = localStorage.getItem('osk_key'); } catch(e){} return k || ''; })();
+var GM = 'https:\/\/www.google.com/maps/';
+var TAGS = {'이동':'#868e96','쇼핑':'#d6336c','식사':'#f08c00','카페':'#a0522d','야경':'#5f3dc4','관광':'#0c8599','숙소':'#1971c2','휴식':'#2f9e44','메모':'#495057'};
+var S = {doc:null, tab: lsGet('tab') || 'd1', who: lsGet('who') || '', map:null, foodArea:'전체', busy:false, modal:false};
+
+function lsGet(k){ try{ return localStorage.getItem('osk_'+k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem('osk_'+k,v); }catch(e){} }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function $(id){ return document.getElementById(id); }
+function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove('on');},1800); }
+function api(fn){
+  var a=[].slice.call(arguments,1), req;
+  if (fn==='getDoc') req = fetch(API+'?api=doc&k='+encodeURIComponent(K)+'&t='+Date.now());
+  else if (fn==='geocode') req = fetch(API+'?api=geo&k='+encodeURIComponent(K)+'&q='+encodeURIComponent(a[1]));
+  else req = fetch(API,{method:'POST',body:JSON.stringify({k:K,ops:a[1],who:a[2]})});
+  return req.then(function(r){ return r.json(); }).then(function(j){
+    if (j.error) throw new Error(j.error==='auth'?'링크가 올바르지 않아요':j.error);
+    return fn==='geocode' ? j.geo : j.doc;
+  });
+}
+
+function load(quiet){
+  return api('getDoc',K).then(function(d){
+    var changed = !S.doc || S.doc.rev !== d.rev;
+    S.doc = d;
+    if (changed && !S.modal) render();
+  }).catch(function(e){ if(!quiet) $('main').innerHTML='<div class="load">불러오지 못했어요. 새로고침해 주세요.<br>'+esc(e && e.message)+'</div>'; });
+}
+function send(ops, msg){
+  S.busy = true;
+  return api('applyOps',K,ops,S.who||'').then(function(d){ S.doc=d; S.busy=false; render(); if(msg) toast(msg); })
+    .catch(function(e){ S.busy=false; toast('저장 실패: '+(e&&e.message)); });
+}
+
+function ddText(){
+  var start = new Date(2027,0,2), now = new Date(); now.setHours(0,0,0,0);
+  var diff = Math.round((start-now)/86400000);
+  if (diff>0) return 'D-'+diff;
+  if (diff>-4) return (1-diff)+'일차';
+  return '다녀옴';
+}
+
+function renderWho(){
+  var h='<span>나는</span>';
+  ['재민','여진'].forEach(function(n){ h+='<button class="'+(S.who===n?'on':'')+'" onclick="setWho(\''+n+'\')">'+n+'</button>'; });
+  var d=S.doc; if(d && d.updatedAt){ var t=new Date(d.updatedAt); h+='<span style="margin-left:auto;opacity:.75">마지막 수정 '+(t.getMonth()+1)+'/'+t.getDate()+' '+('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+(d.updatedBy?' '+esc(d.updatedBy):'')+'</span>'; }
+  $('who').innerHTML=h;
+}
+function setWho(n){ S.who=n; lsSet('who',n); renderWho(); toast(n+'(으)로 표시할게요'); }
+
+function tabsList(){
+  var t=[]; (S.doc.days||[]).forEach(function(d){ t.push({id:'d'+d.d, a:d.d+'일차', b:d.label}); });
+  t.push({id:'shop',a:'쇼핑',b:'체크리스트'}); t.push({id:'food',a:'맛집',b:'후보'}); t.push({id:'info',a:'정보',b:'항공, 숙소'});
+  return t;
+}
+function renderTabs(){
+  $('tabs').innerHTML = tabsList().map(function(t){ return '<button class="'+(S.tab===t.id?'on':'')+'" onclick="go(\''+t.id+'\')">'+t.a+'<small>'+esc(t.b)+'</small></button>'; }).join('');
+}
+function go(id){ S.tab=id; lsSet('tab',id); render(); window.scrollTo(0,0); }
+
+function render(){
+  if(!S.doc) return;
+  $('dd').textContent=ddText();
+  renderWho(); renderTabs();
+  if (S.map){ S.map.remove(); S.map=null; }
+  var y = window.scrollY;
+  if (S.tab.charAt(0)==='d' && S.tab!=='d0') renderDay(Number(S.tab.slice(1)));
+  else if (S.tab==='shop') renderShop();
+  else if (S.tab==='food') renderFood();
+  else renderInfo();
+  window.scrollTo(0,y);
+}
+
+/* ---------- 지도 ---------- */
+function placeUrl(o){ var q = o.q || (o.lat+','+o.lng); return GM+'search/?api=1&query='+encodeURIComponent(q); }
+function dirUrl(from,to){
+  var u = GM+'dir/?api=1';
+  if (from && from.lat) u += '&origin='+from.lat+','+from.lng;
+  u += '&destination='+encodeURIComponent(to.lat ? (to.lat+','+to.lng) : (to.q||''));
+  var far = from && from.lat && to.lat && dist(from,to)>1.3;
+  u += '&travelmode='+(far?'transit':'walking');
+  return u;
+}
+function dist(a,b){ var R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180; var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2); return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
+function makeMap(el, pts, opt){
+  opt=opt||{};
+  var m = L.map(el,{zoomControl:false,attributionControl:true,scrollWheelZoom:false,tap:true});
+  L.tileLayer('https:\/\/server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}).addTo(m);
+  L.control.zoom({position:'bottomright'}).addTo(m);
+  var ll=[];
+  pts.forEach(function(p){
+    if(!p.lat) return;
+    var cls = 'pin'+(p.home?' h':'');
+    var ic = L.divIcon({className:cls, html:'<b style="background:'+(p.color||'#d6336c')+'">'+esc(p.label||'')+'</b>', iconSize:[26,26], iconAnchor:[13,13]});
+    var mk = L.marker([p.lat,p.lng],{icon:ic}).addTo(m);
+    mk.bindPopup('<b>'+esc(p.title)+'</b>'+(p.sub?'<br><span style="color:#666">'+esc(p.sub)+'</span>':'')+'<br><a href="'+placeUrl(p)+'" target="_blank" rel="noopener">구글맵에서 열기</a>');
+    ll.push([p.lat,p.lng]);
+  });
+  if (opt.line && ll.length>1) L.polyline(ll,{color:'#3b2a5c',weight:3,opacity:.55,dashArray:'6 6'}).addTo(m);
+  if (ll.length===1) m.setView(ll[0],15); else if (ll.length) m.fitBounds(ll,{padding:[28,28],maxZoom:16}); else m.setView([34.7025,135.4959],14);
+  setTimeout(function(){ m.invalidateSize(); },200);
+  return m;
+}
+
+/* ---------- 일차 ---------- */
+function onMap(i){ var h=S.doc.home||{}; return !!(i.lat && (!h.lat || dist(i,h) < 15)); }
+function dayItems(n){ return (S.doc.items||[]).filter(function(i){return Number(i.day)===n;}).sort(function(a,b){return (a.o||0)-(b.o||0);}); }
+function renderDay(n){
+  var day = (S.doc.days||[]).filter(function(d){return d.d===n;})[0] || {d:n};
+  var items = dayItems(n);
+  var h = '<div class="dayhead"><div class="dt">'+n+'일차, '+esc(day.label||'')+'</div><h2>'+esc(day.title||'')+'</h2><p>'+esc(day.sub||'')+'</p></div>';
+  h += '<div id="map" class="map"></div>';
+  var geo = items.filter(onMap);
+  var route = '';
+  if (geo.length>1){
+    var w = geo.slice(1,-1).slice(0,8).map(function(i){return i.lat+','+i.lng;}).join('|');
+    route = GM+'dir/?api=1&origin='+geo[0].lat+','+geo[0].lng+'&destination='+geo[geo.length-1].lat+','+geo[geo.length-1].lng+(w?'&waypoints='+encodeURIComponent(w):'')+'&travelmode=walking';
+  }
+  h += '<div class="maprow">'+(route?'<a class="btn pri" href="'+route+'" target="_blank" rel="noopener">구글맵으로 오늘 동선 보기</a>':'')+'<button class="btn" onclick="editDay('+n+')">이날 제목 수정</button></div>';
+  h += '<ol class="tl">';
+  var prev=null, k=0;
+  items.forEach(function(it){
+    var c = TAGS[it.tag]||'#868e96';
+    var lab = onMap(it) ? (++k) : '·';
+    h += '<li class="it"><div class="num" style="background:'+c+'">'+lab+'</div><div class="card"><div class="h">'+(it.time?'<span class="time">'+esc(it.time)+'</span>':'')+(it.tag?'<span class="tag" style="background:'+c+'">'+esc(it.tag)+'</span>':'')+'</div>';
+    h += '<div class="ttl">'+esc(it.title)+'</div>'+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'');
+    h += '<div class="acts">';
+    if (it.lat || it.q) h += '<a href="'+placeUrl(it)+'" target="_blank" rel="noopener">지도</a>';
+    if (it.lat && prev) h += '<a href="'+dirUrl(prev,it)+'" target="_blank" rel="noopener">길찾기</a>';
+    if (it.link) h += '<a href="'+esc(it.link)+'" target="_blank" rel="noopener">링크</a>';
+    h += '<button class="ed" onclick="editItem(\''+it.id+'\')">수정</button></div></div></li>';
+    if (it.lat) prev = it;
+  });
+  h += '</ol><button class="add" onclick="editItem(null,'+n+')">+ 일정 추가</button>';
+  h += foot();
+  $('main').innerHTML = h;
+  var k2=0;
+  S.map = makeMap($('map'), geo.map(function(i){ return {lat:i.lat,lng:i.lng,label:(++k2)+'',title:i.title,sub:i.time,q:i.q,color:TAGS[i.tag],home:i.tag==='숙소'}; }), {line:true});
+}
+
+/* ---------- 쇼핑 ---------- */
+function renderShop(){
+  var list = S.doc.shop||[], groups=[], by={};
+  list.forEach(function(s){ if(!by[s.grp]){by[s.grp]=[];groups.push(s.grp);} by[s.grp].push(s); });
+  var done = list.filter(function(s){return s.done;}).length;
+  var h = '<div class="dayhead"><div class="dt">쇼핑 체크리스트</div><h2>'+done+' / '+list.length+' 완료</h2><p>산 것은 눌러서 체크하면 여진, 재민 폰에 같이 보여요.</p></div><div class="bar"><i style="width:'+(list.length?Math.round(done*100/list.length):0)+'%"></i></div>';
+  groups.forEach(function(g){
+    var arr=by[g], dn=arr.filter(function(s){return s.done;}).length;
+    h += '<div class="sec"><h3>'+esc(g)+'<small>'+dn+'/'+arr.length+'</small></h3>';
+    arr.forEach(function(s){
+      h += '<div class="chk'+(s.done?' done':'')+'"><button class="box" onclick="toggleShop(\''+s.id+'\')">'+(s.done?'✓':'')+'</button><div class="bd" onclick="editShop(\''+s.id+'\')"><div class="nm">'+esc(s.name)+'</div>'+(s.where?'<div class="wh">'+esc(s.where)+'</div>':'')+(s.memo?'<div class="wh">'+esc(s.memo)+'</div>':'')+(s.done&&s.by?'<div class="wh">체크: '+esc(s.by)+'</div>':'')+'</div>'+((s.lat||s.q)?'<a class="mini" href="'+placeUrl(s)+'" target="_blank" rel="noopener">지도</a>':'')+'</div>';
+    });
+    h += '</div>';
+  });
+  h += '<button class="add" onclick="editShop(null)">+ 살 것 추가</button>'+foot();
+  $('main').innerHTML=h;
+}
+function toggleShop(id){
+  var s=(S.doc.shop||[]).filter(function(x){return x.id===id;})[0]; if(!s) return;
+  s.done=!s.done; renderShop();
+  send([{t:'upd',col:'shop',id:id,f:{done:s.done}}], s.done?'체크했어요':'체크 풀었어요');
+}
+
+/* ---------- 맛집 ---------- */
+function renderFood(){
+  var all=S.doc.food||[], areas=['전체'];
+  all.forEach(function(f){ if(areas.indexOf(f.area)<0) areas.push(f.area); });
+  if (areas.indexOf(S.foodArea)<0) S.foodArea='전체';
+  var list = all.filter(function(f){ return S.foodArea==='전체' || f.area===S.foodArea; });
+  var h = '<div class="dayhead"><div class="dt">맛집 후보</div><h2>카톡에 모은 곳 '+all.length+'곳</h2><p>하트는 꼭 가고 싶은 곳 표시. 일정에 넣기를 누르면 그날 일정 끝에 들어가요.</p></div>';
+  h += '<div class="chips">'+areas.map(function(a){return '<button class="'+(S.foodArea===a?'on':'')+'" onclick="S.foodArea=\''+a+'\';renderFood()">'+esc(a)+'</button>';}).join('')+'</div>';
+  h += '<div id="map" class="map"></div><div style="height:12px"></div>';
+  list.forEach(function(f,i){
+    h += '<div class="sec fc"><div class="h" style="display:flex;align-items:center"><div class="nm" style="font-size:15.5px">'+(i+1)+'. '+esc(f.name)+'</div><button class="heart'+(f.want?' on':'')+'" onclick="toggleWant(\''+f.id+'\')">'+(f.want?'♥ 꼭':'♡')+'</button></div>';
+    h += '<div class="wh">'+esc(f.area||'')+(f.kind?', '+esc(f.kind):'')+(f.price?', '+esc(f.price):'')+'</div>';
+    if (f.hours) h += '<div class="memo">영업: '+esc(f.hours)+'</div>';
+    if (f.memo) h += '<div class="memo">'+esc(f.memo)+'</div>';
+    h += '<div class="acts">'+((f.lat||f.q)?'<a href="'+placeUrl(f)+'" target="_blank" rel="noopener">지도</a>':'')+(f.link?'<a href="'+esc(f.link)+'" target="_blank" rel="noopener">후기</a>':'')+'<button onclick="foodToDay(\''+f.id+'\')">일정에 넣기</button><button class="ed" onclick="editFood(\''+f.id+'\')">수정</button></div></div>';
+  });
+  h += '<button class="add" onclick="editFood(null)">+ 맛집 추가</button>'+foot();
+  $('main').innerHTML=h;
+  S.map = makeMap($('map'), list.map(function(f,i){ return {lat:f.lat,lng:f.lng,label:(i+1)+'',title:f.name,sub:f.kind,q:f.q,color:f.want?'#d6336c':'#f08c00'}; }).concat([home()]));
+}
+function home(){ var h=S.doc.home||{}; return {lat:h.lat,lng:h.lng,label:'H',title:h.name||'숙소',q:h.q,home:true,color:'#1971c2'}; }
+function toggleWant(id){ var f=(S.doc.food||[]).filter(function(x){return x.id===id;})[0]; if(!f) return; send([{t:'upd',col:'food',id:id,f:{want:!f.want}}], f.want?'하트 뺐어요':'꼭 갈 곳으로 표시했어요'); }
+function foodToDay(id){
+  var f=(S.doc.food||[]).filter(function(x){return x.id===id;})[0]; if(!f) return;
+  openSheet('일정에 넣기: '+f.name, [{k:'day',l:'며칠째',type:'select',opts:(S.doc.days||[]).map(function(d){return [d.d,d.d+'일차 '+d.label];}),v:1},{k:'time',l:'시간',v:''}], function(v){
+    var n=Number(v.day), mx=0; dayItems(n).forEach(function(i){ mx=Math.max(mx,i.o||0); });
+    send([{t:'add',col:'items',obj:{day:n,o:mx+10,time:v.time,title:f.name,tag:'식사',memo:f.hours?('영업: '+f.hours):'',lat:f.lat,lng:f.lng,q:f.q}}], n+'일차에 넣었어요');
+  });
+}
+
+/* ---------- 정보 ---------- */
+function renderInfo(){
+  var h='<div class="dayhead"><div class="dt">여행 정보</div><h2>항공, 숙소, 교통, 주의할 것</h2><p>카드를 누르면 고칠 수 있어요.</p></div>';
+  (S.doc.info||[]).forEach(function(c){ h+='<div class="sec info" onclick="editInfo(\''+c.id+'\')"><h3>'+esc(c.title)+'<small>수정</small></h3><div class="body">'+esc(c.body)+'</div></div>'; });
+  h+='<button class="add" onclick="editInfo(null)">+ 정보 카드 추가</button>';
+  h+='<div class="sec" style="margin-top:12px"><h3>전체 지도</h3><div id="map" class="map" style="height:300px"></div></div>'+foot();
+  $('main').innerHTML=h;
+  var pts=[home()]; var k=0;
+  (S.doc.items||[]).forEach(function(i){ if(i.lat && i.tag!=='숙소' && i.tag!=='이동') pts.push({lat:i.lat,lng:i.lng,label:String(i.day),title:i.title,sub:i.day+'일차 '+(i.time||''),q:i.q,color:TAGS[i.tag]}); });
+  S.map = makeMap($('map'), pts);
+}
+function foot(){ return '<div class="foot">재민, 여진 둘만 쓰는 링크예요. 주소를 다른 사람에게 보내지 마세요.<br><a href="#" onclick="load();toast(\'새로 불러왔어요\');return false" style="text-decoration:underline">새로고침</a></div>'; }
+
+/* ---------- 편집 시트 ---------- */
+function openSheet(title, fields, onSave, onDel, extra){
+  S.modal=true;
+  var h='<div class="modal" id="mdl" onclick="if(event.target.id===\'mdl\')closeSheet()"><div class="sheet"><h4>'+esc(title)+'</h4>';
+  fields.forEach(function(f){
+    h+='<label>'+esc(f.l)+'</label>';
+    if (f.type==='textarea') h+='<textarea id="f_'+f.k+'">'+esc(f.v)+'</textarea>';
+    else if (f.type==='select') h+='<select id="f_'+f.k+'">'+f.opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(f.v)?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';
+    else h+='<input id="f_'+f.k+'" value="'+esc(f.v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+'>';
+    if (f.geo) h+='<div class="r2" style="margin-top:6px"><button class="btn" type="button" onclick="doGeo()">이 이름으로 위치 찾기</button></div><div class="geo" id="geoMsg">'+(f.geoMsg||'')+'</div>';
+  });
+  h+=(extra||'')+'<div class="btns">'+(onDel?'<button class="del" id="bDel">삭제</button>':'')+'<button onclick="closeSheet()">취소</button><button class="save" id="bSave">저장</button></div></div></div>';
+  var w=document.createElement('div'); w.id='mdlWrap'; w.innerHTML=h; document.body.appendChild(w);
+  $('bSave').onclick=function(){ var v={}; fields.forEach(function(f){ v[f.k]=$('f_'+f.k).value; }); closeSheet(); onSave(v); };
+  if (onDel) $('bDel').onclick=function(){ if(confirm('삭제할까요?')){ closeSheet(); onDel(); } };
+}
+function closeSheet(){ var w=$('mdlWrap'); if(w) w.remove(); S.modal=false; }
+var GEO=null;
+function doGeo(){
+  var q=$('f_q').value || $('f_title') && $('f_title').value || $('f_name') && $('f_name').value;
+  if(!q){ toast('구글맵 검색어를 넣어 주세요'); return; }
+  $('geoMsg').textContent='찾는 중...';
+  api('geocode',K,q+' 大阪').then(function(r){ if(!r){ $('geoMsg').textContent='못 찾았어요. 일본어 이름이나 주소로 해 보세요.'; return; } GEO=r; $('geoMsg').textContent='찾음: '+r.addr; }).catch(function(e){ $('geoMsg').textContent='실패: '+(e&&e.message); });
+}
+function geoPatch(o, q){
+  if (GEO){ o.lat=GEO.lat; o.lng=GEO.lng; }
+  GEO=null; return o;
+}
+
+function editItem(id, day){
+  var it = id ? (S.doc.items||[]).filter(function(x){return x.id===id;})[0] : {day:day};
+  var tagOpts = Object.keys(TAGS).map(function(t){return [t,t];});
+  var dayOpts = (S.doc.days||[]).map(function(d){return [d.d,d.d+'일차 '+d.label];});
+  GEO=null;
+  var f=[{k:'time',l:'시간 (예: 14:00)',v:it.time||''},{k:'title',l:'할 일, 장소',v:it.title||''},{k:'tag',l:'종류',type:'select',opts:tagOpts,v:it.tag||'쇼핑'},{k:'memo',l:'메모',type:'textarea',v:it.memo||''},{k:'q',l:'구글맵 검색어 (가게 이름, 일본어면 더 정확)',v:it.q||'',geo:true,geoMsg:it.lat?'위치 있음 ('+(+it.lat).toFixed(4)+', '+(+it.lng).toFixed(4)+')':'위치 없음: 찾기를 누르면 지도에 핀이 생겨요'},{k:'day',l:'며칠째',type:'select',opts:dayOpts,v:it.day||day}];
+  var extra = id ? '<div class="r2" style="margin-top:12px"><button class="btn" type="button" onclick="moveItem(\''+id+'\',-1)">▲ 위로</button><button class="btn" type="button" onclick="moveItem(\''+id+'\',1)">▼ 아래로</button></div>' : '';
+  openSheet(id?'일정 수정':'일정 추가', f, function(v){
+    var o={time:v.time,title:v.title,tag:v.tag,memo:v.memo,q:v.q,day:Number(v.day)};
+    geoPatch(o);
+    if (id){ if(Number(v.day)!==Number(it.day)){ var mx=0; dayItems(Number(v.day)).forEach(function(i){mx=Math.max(mx,i.o||0);}); o.o=mx+10; } send([{t:'upd',col:'items',id:id,f:o}],'저장했어요'); }
+    else { var mx2=0; dayItems(o.day).forEach(function(i){mx2=Math.max(mx2,i.o||0);}); o.o=mx2+10; send([{t:'add',col:'items',obj:o}],'추가했어요'); }
+  }, id?function(){ send([{t:'del',col:'items',id:id}],'삭제했어요'); }:null, extra);
+}
+function moveItem(id, dir){
+  var it=(S.doc.items||[]).filter(function(x){return x.id===id;})[0]; if(!it) return;
+  var arr=dayItems(Number(it.day)), i=arr.indexOf(it), j=i+dir; if(j<0||j>=arr.length) return;
+  var other=arr[j], a=it.o||0, b=other.o||0; if(a===b){ b=a+dir; }
+  closeSheet();
+  send([{t:'upd',col:'items',id:it.id,f:{o:b}},{t:'upd',col:'items',id:other.id,f:{o:a}}],'순서 바꿨어요');
+}
+function editDay(n){
+  var d=(S.doc.days||[]).filter(function(x){return x.d===n;})[0]; if(!d) return;
+  openSheet(n+'일차 제목', [{k:'title',l:'제목',v:d.title||''},{k:'sub',l:'한 줄 설명',type:'textarea',v:d.sub||''}], function(v){ send([{t:'upd',col:'days',id:d.id,f:{title:v.title,sub:v.sub}}],'저장했어요'); });
+}
+function editShop(id){
+  var s = id ? (S.doc.shop||[]).filter(function(x){return x.id===id;})[0] : {};
+  var groups=[]; (S.doc.shop||[]).forEach(function(x){ if(groups.indexOf(x.grp)<0) groups.push(x.grp); });
+  GEO=null;
+  openSheet(id?'살 것 수정':'살 것 추가', [{k:'name',l:'물건',v:s.name||''},{k:'grp',l:'묶음',type:'select',opts:groups.map(function(g){return [g,g];}),v:s.grp||groups[0]},{k:'where',l:'어디서',v:s.where||''},{k:'memo',l:'메모 (사이즈, 색, 가격 등)',type:'textarea',v:s.memo||''},{k:'q',l:'구글맵 검색어',v:s.q||'',geo:true}], function(v){
+    var o={name:v.name,grp:v.grp,where:v.where,memo:v.memo,q:v.q}; geoPatch(o);
+    if(id) send([{t:'upd',col:'shop',id:id,f:o}],'저장했어요'); else { o.done=false; send([{t:'add',col:'shop',obj:o}],'추가했어요'); }
+  }, id?function(){ send([{t:'del',col:'shop',id:id}],'삭제했어요'); }:null);
+}
+function editFood(id){
+  var f = id ? (S.doc.food||[]).filter(function(x){return x.id===id;})[0] : {};
+  GEO=null;
+  openSheet(id?'맛집 수정':'맛집 추가', [{k:'name',l:'가게',v:f.name||''},{k:'area',l:'지역 (우메다, 난바 등)',v:f.area||'우메다'},{k:'kind',l:'종류',v:f.kind||''},{k:'hours',l:'영업시간',v:f.hours||''},{k:'memo',l:'메모',type:'textarea',v:f.memo||''},{k:'q',l:'구글맵 검색어',v:f.q||'',geo:true}], function(v){
+    var o={name:v.name,area:v.area,kind:v.kind,hours:v.hours,memo:v.memo,q:v.q}; geoPatch(o);
+    if(id) send([{t:'upd',col:'food',id:id,f:o}],'저장했어요'); else send([{t:'add',col:'food',obj:o}],'추가했어요');
+  }, id?function(){ send([{t:'del',col:'food',id:id}],'삭제했어요'); }:null);
+}
+function editInfo(id){
+  var c = id ? (S.doc.info||[]).filter(function(x){return x.id===id;})[0] : {};
+  openSheet(id?'정보 수정':'정보 추가', [{k:'title',l:'제목',v:c.title||''},{k:'body',l:'내용',type:'textarea',v:c.body||''}], function(v){
+    if(id) send([{t:'upd',col:'info',id:id,f:v}],'저장했어요'); else send([{t:'add',col:'info',obj:v}],'추가했어요');
+  }, id?function(){ send([{t:'del',col:'info',id:id}],'삭제했어요'); }:null);
+}
+
+if (!K) { $('main').innerHTML='<div class="load">링크가 올바르지 않아요. 받은 링크로 다시 열어 주세요.</div>'; } else load();
+setInterval(function(){ if(!document.hidden && !S.modal && !S.busy) load(true); }, 45000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden && !S.modal) load(true); });
+</script>
+</body>
+</html>
