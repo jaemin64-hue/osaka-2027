@@ -914,7 +914,7 @@ document.addEventListener('pointerdown', function(e){
   var n=e.target.closest && e.target.closest('li.it .num'); if(!n) return;
   e.preventDefault(); gStart(n.closest('li.it'), e.clientX, e.clientY, true);
 });
-document.addEventListener('pointermove', function(e){ if (e.pointerType==='mouse' && G && G.mode==='drag') dragMove(e.clientY); });
+document.addEventListener('pointermove', function(e){ if (e.pointerType!=='mouse' && G && !G.mode && G.handle && (Math.abs(e.clientX-G.x0)>8 || Math.abs(e.clientY-G.y0)>8)){ clearTimeout(G.timer); G=null; return; } if (e.pointerType==='mouse' && G && G.mode==='drag') dragMove(e.clientY); });
 document.addEventListener('pointerup', function(e){ if (e.pointerType==='mouse' && G) gEnd(); });
 function moveItem(id, dir){
   var it=(S.doc.items||[]).filter(function(x){return x.id===id;})[0]; if(!it) return;
