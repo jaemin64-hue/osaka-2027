@@ -45,12 +45,12 @@ main{padding:14px 14px 90px;max-width:720px;margin:0 auto}
 .btn{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:#495057}
 .btn.pri{background:#fff;color:var(--ink);border-color:#d5d9de}
 .tl{list-style:none;margin:0;padding:0;position:relative}
-.tl:before{content:"";position:absolute;left:18px;top:14px;bottom:14px;width:1.5px;background:#dfe2e6}
+.tl:before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:1.5px;background:#dfe2e6}
 .it{position:relative;display:flex;gap:12px;margin-bottom:8px}
-.num{flex:0 0 38px;min-height:56px;margin:2px -4px 0 -2px;display:flex;flex-direction:column;align-items:center;padding-top:9px;z-index:1;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+.num{flex:0 0 44px;min-width:44px;min-height:56px;margin:2px -6px 0 -10px;display:flex;flex-direction:column;align-items:center;padding-top:9px;z-index:1;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .num .dot{width:24px;height:24px;border-radius:50%;background:#adb5bd;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:11.5px;box-shadow:0 0 0 3px var(--bg)}
 .num .grip{font-size:11px;line-height:1;color:#adb5bd;letter-spacing:-2px;margin-top:4px;background:var(--bg);padding:1px 0}
-.tl.reorder .num{flex-basis:46px;min-height:64px}
+.tl.reorder .num{flex-basis:52px;min-width:52px;min-height:64px}
 .tl.reorder .num .dot{width:34px;height:34px;font-size:13px}
 .tl.reorder .num .grip{font-size:18px;color:#495057;margin-top:6px}
 .tl.reorder .card{border-style:dashed}
@@ -831,8 +831,8 @@ function moveDay(id, d){
 var G=null;
 function gStart(li, x, y, handle){
   G={li:li, id:li.getAttribute('data-id'), x0:x, y0:y, mode:null};
-  G.handle=handle;
-  if (handle){ if (S.reorder) dragStart(y); else G.timer=setTimeout(function(){ if(G && !G.mode) dragStart(G.y0); }, 500); }
+  G.handle=handle; G.sy0=window.scrollY;
+  if (handle){ if (S.reorder) dragStart(y); else G.timer=setTimeout(function(){ if(G && !G.mode){ if (Math.abs(window.scrollY-G.sy0)>2){ G=null; return; } dragStart(G.y0); } }, 500); }
 }
 function dragStart(y){
   G.mode='drag'; G.startY=y; G.sy=window.scrollY; G.li.classList.add('drag');
@@ -951,7 +951,7 @@ function editInfo(id){
   }, id?function(){ send([{t:'del',col:'info',id:id}],'삭제했어요'); }:null);
 }
 
-window.addEventListener('scroll', function(){ if(S._raf) return; S._raf=requestAnimationFrame(function(){ S._raf=0; syncActive(); }); }, {passive:true});
+window.addEventListener('scroll', function(){ if (G && !G.mode && G.handle){ clearTimeout(G.timer); G=null; } if(S._raf) return; S._raf=requestAnimationFrame(function(){ S._raf=0; syncActive(); }); }, {passive:true});
 window.addEventListener('resize', setHd);
 if (!K) { $('main').innerHTML='<div class="load" style="padding:40px 8px">처음 받은 링크(#k=... 가 붙은 주소)로 한 번 열어 주세요.<br><br>홈 화면 앱으로 열었는데 이 화면이 보이면, 받은 링크를 아래에 붙여 넣어 주세요.<div class="srow2" style="margin-top:14px"><input id="kin" placeholder="받은 링크 붙여넣기" style="font:inherit;font-size:16px;border:1px solid #dee2e6;border-radius:12px;padding:10px 12px"><button onclick="setKeyFrom($(\'kin\').value)">열기</button></div></div>'; } else load();
 function setKeyFrom(v){ var m=String(v||'').match(/k=([a-z0-9]+)/) || String(v||'').match(/^\s*([a-z0-9]{8,})\s*$/); if(!m){ toast('링크에서 키를 못 찾았어요'); return; } K=m[1]; try{ localStorage.setItem('osk_key',K); }catch(e){} load(); }
